@@ -231,11 +231,11 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;line-height:1.5}
   // Mention: предложение(я), где ИИ называет бренд
   var mentionSnippet = function (raw, brand) {
     var txt = clean(raw).replace(new RegExp('(' + rxEsc(brand) + ')\\1+', 'gi'), '$1'), rx = new RegExp(rxEsc(brand), 'i');
-    var s = SPLIT(txt), idx = -1;
-    for (var i = 0; i < s.length; i++) if (rx.test(s[i])) { idx = i; break; }
-    if (idx < 0) return '';
-    var pick = s.slice(Math.max(0, idx - (s[idx].length < 90 ? 1 : 0)), idx + 1).join(' ');
-    return tidy(pick, 300);
+    var at = txt.search(rx);
+    if (at < 0) return '';
+    var pick = txt.slice(at, at + 280).replace(/\s+\S*$/, '');
+    if (at + 280 < txt.length) pick += '…';
+    return pick.trim();
   };
   var SPLIT = function (t) { return String(t).split(/(?<=[.!?])\s+(?=[A-ZА-Я•"“(…\d])/).filter(function (x) { return x.trim(); }); };
   var mark = function (t, brand) { return esc(t).replace(new RegExp('(' + rxEsc(esc(brand)) + ')', 'gi'), '<mark>$1</mark>'); };
