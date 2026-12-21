@@ -299,22 +299,24 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;line-height:1.5}
     + TK.map(function (r, i) { return '<tr' + (i >= 10 ? ' hidden' : '') + '><td class="kw">' + esc(r.keyword) + '</td><td class="n pos">' + r.position + '</td><td class="n">' + change(r.prev, r.position) + '</td><td class="n">' + fmt(r.volume) + '</td><td class="n">' + fmt(r.traffic) + '</td><td><a class="path" href="' + esc(r.url) + '" target="_blank" rel="noopener" title="' + esc(r.url) + '">' + esc(path(r.url)) + '</a></td></tr>'; }).join('')
     + '</tbody></table></div>' + (TK.length > 10 ? '<button class="more" id="tkmore" type="button">Показать все ' + TK.length + '</button>' : '') + '</section>';
 
-  // ================= БЛОК 2. ГДЕ НЕЙРОСЕТЬ СТАВИТ ССЫЛКУ КЛИЕНТА =================
+  // ================= БЛОК 2. MENTION =================
   var M = D.mentions || [], C = D.citations || [], brand = P.brand || DOMAIN;
-  h += '<div class="part"><b>2</b><span>Где нейросеть ставит ссылку клиента</span></div>';
-  h += '<section class="panel"><h2>Упоминания и цитирования в ИИ</h2><p class="sub">Промпт и короткий фрагмент ответа. Технические хвосты ответа (сноски, параметры, сырые ссылки) убраны.</p>'
-    + '<div class="tabs"><button class="tab on" type="button" data-tab="m"><strong>' + M.length + '</strong><b>Mention</b><span>ИИ советует или называет бренд «' + esc(brand) + '» в тексте ответа</span></button>'
-    + '<button class="tab" type="button" data-tab="c"><strong>' + C.length + '</strong><b>Citation</b><span>ИИ ссылается на страницу сайта как на источник ответа</span></button></div>';
+  h += '<div class="part"><b>2</b><span>Mention</span></div>';
+  h += '<section class="panel"><h2>Mention<span class="note">' + M.length + '</span></h2><p class="sub">ИИ советует или называет бренд «' + esc(brand) + '» в тексте ответа. Промпт и короткий фрагмент ответа.</p>';
   var mc = M.map(function (m) {
     return '<article class="cite"><div class="cite__top">' + engineTag(m.engine) + (m.date ? '<small class="flat">' + esc(m.date) + '</small>' : '') + '</div><div class="q">' + esc(m.prompt) + '</div><p class="ans">' + mark(mentionSnippet(m.answer, brand), brand) + '</p>'
       + (m.position ? '<div class="src"><small>Бренд назван ' + esc(m.position) + '-м в ответе</small></div>' : '') + '</article>';
   }).join('');
+  h += '<div class="cards">' + (mc || '<div class="empty">Пока нет ответов, где ИИ называет бренд.</div>') + '</div></section>';
+
+  // ================= БЛОК 3. CITATION =================
+  h += '<div class="part"><b>3</b><span>Citation</span></div>';
+  h += '<section class="panel"><h2>Citation<span class="note">' + C.length + '</span></h2><p class="sub">ИИ ссылается на страницу сайта как на источник ответа. Промпт, фрагмент ответа и страница клиента.</p>';
   var cc = C.map(function (c) {
     return '<article class="cite"><div class="cite__top">' + engineTag(c.engine) + (c.date ? '<small class="flat">' + esc(c.date) + '</small>' : '') + '</div><div class="q">' + esc(c.prompt) + '</div>' + (function () { var sn = citationSnippet(c.answer, c.url); return sn ? '<p class="ans">' + esc(sn) + '</p>' : '<p class="ans flat">Страница сайта указана среди источников ответа.</p>'; })()
       + '<div class="src"><small>Источник:</small><a href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + esc(c.url) + '">' + esc(DOMAIN + path(c.url)) + '</a></div></article>';
   }).join('');
-  h += '<div id="pm" class="cards">' + (mc || '<div class="empty">Пока нет ответов, где ИИ называет бренд.</div>') + '</div>'
-    + '<div id="pc" class="cards" hidden>' + (cc || '<div class="empty">Пока нет ответов со ссылкой на сайт.</div>') + '</div></section>';
+  h += '<div class="cards">' + (cc || '<div class="empty">Пока нет ответов со ссылкой на сайт.</div>') + '</div></section>';
 
   // ================= ЧТО ДАЛЬШЕ =================
   if ((D.nextSteps || []).length) h += '<section class="panel"><h2>Что делаем дальше</h2><div class="steps">' + D.nextSteps.map(function (s, i) { return '<div class="step"><div class="num">' + (i + 1) + '</div><div><strong>' + esc(s.title) + '</strong><p class="sub">' + esc(s.text) + '</p></div></div>'; }).join('') + '</div></section>';
@@ -324,7 +326,6 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;line-height:1.5}
   // интерактив
   var more = document.getElementById('tkmore');
   if (more) more.addEventListener('click', function () { var hid = document.querySelectorAll('#tk tr[hidden]'); var open = hid.length > 0; document.querySelectorAll('#tk tbody tr').forEach(function (r, i) { if (i >= 10) r.hidden = !open; }); more.textContent = open ? 'Свернуть' : 'Показать все ' + TK.length; });
-  document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); }); document.getElementById('pm').hidden = b.dataset.tab !== 'm'; document.getElementById('pc').hidden = b.dataset.tab !== 'c'; }); });
 })();
 </script>
 </body>
