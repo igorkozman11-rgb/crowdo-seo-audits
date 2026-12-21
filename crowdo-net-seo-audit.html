@@ -259,23 +259,29 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;line-height:1.5}
   };
   // Mention: предложение(я), где ИИ называет бренд
   var mentionSnippet = function (raw, brand) {
-    var txt = clean(raw).replace(new RegExp('(' + rxEsc(brand) + ')\\1+', 'gi'), '$1');
-    var rx = new RegExp('\\*\\*' + rxEsc(brand) + '(?:\\.[a-z]+)?\\*\\*|\\b' + rxEsc(brand) + '\\b', 'gi');
-    var hits = [], match;
-    while ((match = rx.exec(txt))) {
-      var after = txt.slice(match.index, match.index + 260);
-      var heading = match[0].charAt(0) === '*';
-      var body = after.slice(match[0].length, match[0].length + 180);
-      var otherCompany = /^\s*\*\*[A-Za-z]/.test(body) && !new RegExp(rxEsc(brand), 'i').test(body.slice(0, 24));
-      var otherBrand = /\b(p2p|loans?|fintech|due diligence)\b/i.test(body);
-      var score = (heading ? 8 : 1) + (otherCompany ? -6 : 0) + (otherBrand ? -10 : 0);
-      hits.push({ index: match.index, score: score });
+    var source = String(raw || '');
+    var heading = new RegExp('\\*\\*(' + rxEsc(brand) + '(?:\\.[a-z]+)?)\\*\\*([\\s\\S]{0,320})', 'gi');
+    var found = null, match;
+    while ((match = heading.exec(source))) {
+      if (/\b(p2p|loans?|fintech|due diligence)\b/i.test(match[2])) continue;
+      found = match;
+      break;
     }
-    hits.sort(function (a, b) { return b.score - a.score; });
-    var chosen = hits.filter(function (hit) { return hit.score > 0; })[0];
-    if (!chosen) return '';
-    var pick = txt.slice(chosen.index, chosen.index + 280).replace(/\*\*/g, '').replace(/\s+\S*$/, '');
-    if (chosen.index + 280 < txt.length) pick += '…';
+    var txt;
+    if (found) {
+      var body = found[2];
+      var cut = body.search(/\n\s*\n|\*\*[A-Z]/);
+      if (cut > 40) body = body.slice(0, cut);
+      txt = clean(found[1] + ' ' + body);
+    } else {
+      txt = clean(source).replace(new RegExp('(' + rxEsc(brand) + ')\\1+', 'gi'), '$1');
+      var at = txt.search(new RegExp('\\b' + rxEsc(brand) + '\\b', 'i'));
+      if (at < 0) return '';
+      txt = txt.slice(at);
+      if (/\b(p2p|loans?|fintech|due diligence)\b/i.test(txt.slice(0, 160))) return '';
+    }
+    var pick = txt.slice(0, 280).replace(/\s+\S*$/, '');
+    if (txt.length > 280) pick += '…';
     return pick.trim();
   };
   var SPLIT = function (t) { return String(t).split(/(?<=[.!?])\s+(?=[A-ZА-Я•"“(…\d])/).filter(function (x) { return x.trim(); }); };
