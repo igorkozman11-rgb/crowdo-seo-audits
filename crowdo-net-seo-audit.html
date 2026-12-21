@@ -259,11 +259,22 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;line-height:1.5}
   };
   // Mention: предложение(я), где ИИ называет бренд
   var mentionSnippet = function (raw, brand) {
-    var txt = clean(raw).replace(new RegExp('(' + rxEsc(brand) + ')\\1+', 'gi'), '$1'), rx = new RegExp(rxEsc(brand), 'i');
-    var at = txt.search(rx);
-    if (at < 0) return '';
-    var pick = txt.slice(at, at + 280).replace(/\s+\S*$/, '');
-    if (at + 280 < txt.length) pick += '…';
+    var txt = clean(raw).replace(new RegExp('(' + rxEsc(brand) + ')\\1+', 'gi'), '$1');
+    var rx = new RegExp('\\b' + rxEsc(brand) + '\\b', 'gi');
+    var hits = [], match;
+    while ((match = rx.exec(txt))) {
+      var around = txt.slice(Math.max(0, match.index - 90), match.index + 240);
+      var other = /\b(p2p|loan|loans|fintech|due diligence)\b/i.test(around);
+      var ours = new RegExp(rxEsc(DOMAIN), 'i').test(around) || /\b(seo|backlink|forum|crowd|guest post|quora|reddit|link building)\b/i.test(around);
+      hits.push({ index: match.index, other: other, ours: ours });
+    }
+    if (!hits.length) return '';
+    var chosen = hits.filter(function (hit) { return hit.ours && !hit.other; })[0]
+      || hits.filter(function (hit) { return hit.ours; })[0]
+      || hits.filter(function (hit) { return !hit.other; })[0];
+    if (!chosen) return '';
+    var pick = txt.slice(chosen.index, chosen.index + 280).replace(/\s+\S*$/, '');
+    if (chosen.index + 280 < txt.length) pick += '…';
     return pick.trim();
   };
   var SPLIT = function (t) { return String(t).split(/(?<=[.!?])\s+(?=[A-ZА-Я•"“(…\d])/).filter(function (x) { return x.trim(); }); };
