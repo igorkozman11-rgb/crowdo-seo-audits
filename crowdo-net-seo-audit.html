@@ -260,20 +260,21 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;line-height:1.5}
   // Mention: предложение(я), где ИИ называет бренд
   var mentionSnippet = function (raw, brand) {
     var txt = clean(raw).replace(new RegExp('(' + rxEsc(brand) + ')\\1+', 'gi'), '$1');
-    var rx = new RegExp('\\b' + rxEsc(brand) + '\\b', 'gi');
+    var rx = new RegExp('\\*\\*' + rxEsc(brand) + '(?:\\.[a-z]+)?\\*\\*|\\b' + rxEsc(brand) + '\\b', 'gi');
     var hits = [], match;
     while ((match = rx.exec(txt))) {
-      var around = txt.slice(Math.max(0, match.index - 90), match.index + 240);
-      var other = /\b(p2p|loan|loans|fintech|due diligence)\b/i.test(around);
-      var ours = new RegExp(rxEsc(DOMAIN), 'i').test(around) || /\b(seo|backlink|forum|crowd|guest post|quora|reddit|link building)\b/i.test(around);
-      hits.push({ index: match.index, other: other, ours: ours });
+      var after = txt.slice(match.index, match.index + 260);
+      var heading = match[0].charAt(0) === '*';
+      var body = after.slice(match[0].length, match[0].length + 180);
+      var otherCompany = /^\s*\*\*[A-Za-z]/.test(body) && !new RegExp(rxEsc(brand), 'i').test(body.slice(0, 24));
+      var otherBrand = /\b(p2p|loans?|fintech|due diligence)\b/i.test(body);
+      var score = (heading ? 8 : 1) + (otherCompany ? -6 : 0) + (otherBrand ? -10 : 0);
+      hits.push({ index: match.index, score: score });
     }
-    if (!hits.length) return '';
-    var chosen = hits.filter(function (hit) { return hit.ours && !hit.other; })[0]
-      || hits.filter(function (hit) { return hit.ours; })[0]
-      || hits.filter(function (hit) { return !hit.other; })[0];
+    hits.sort(function (a, b) { return b.score - a.score; });
+    var chosen = hits.filter(function (hit) { return hit.score > 0; })[0];
     if (!chosen) return '';
-    var pick = txt.slice(chosen.index, chosen.index + 280).replace(/\s+\S*$/, '');
+    var pick = txt.slice(chosen.index, chosen.index + 280).replace(/\*\*/g, '').replace(/\s+\S*$/, '');
     if (chosen.index + 280 < txt.length) pick += '…';
     return pick.trim();
   };
